@@ -3,7 +3,10 @@ import type {
   RemoveWorktreeResult
 } from '../../shared/worktree/create-types'
 import type { WorkspaceLineage } from '../../shared/worktree/lineage-types'
-import { folderWorkspaceKey, parseWorkspaceKey } from '../../shared/workspace-scope'
+import {
+  folderWorkspaceKey,
+  parseWorkspaceKey
+} from '../../shared/workspace/identity/workspace-scope'
 
 export type GroupWorkspaceMemberRemoval = {
   worktreeId: string

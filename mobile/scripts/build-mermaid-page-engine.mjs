@@ -1,4 +1,4 @@
-import { writeFile } from 'node:fs/promises'
+import { readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { createRequire } from 'node:module'
 import * as esbuild from 'esbuild'
@@ -9,19 +9,36 @@ const outputPath = path.join(
   mobileRoot,
   'src',
   'components',
-  'pr-sidebar',
+  'mermaid',
   'mermaid-page-engine.generated.ts'
 )
 
-// Why: the page imports mermaid on demand, and `import('mermaid')` from inside the app bundle lands
-// 103 emitted scripts rather than one -- mermaid lazily imports each of its own diagram types, so
-// esbuild splits along those boundaries. All 103 sit inside the OTA generation the phone has
-// already downloaded, so the split buys nothing in transfer and spends 103 of the 256 manifest
-// assets the shell will load. Bundled here into one artifact, which the page imports on demand
-// exactly as it imported the package.
-//
-// Unlike the sibling that builds the WebView engine, this is not a string: it is the module the
-// page evaluates, so it is emitted as source and `mermaid-page-engine.ts` is what types it.
+// mermaid's link sanitizer calls URL.canParse, which WebKit lacks before iOS 17; the same check without it.
+const SANITIZE_URL_CAN_PARSE = 'return URL.canParse(url);'
+const sanitizeUrlWithoutCanParse = {
+  name: 'sanitize-url-without-can-parse',
+  setup(build) {
+    build.onLoad(
+      { filter: /@braintree[\\/]sanitize-url[\\/]dist[\\/]index\.js$/ },
+      async (args) => {
+        const source = await readFile(args.path, 'utf8')
+        if (!source.includes(SANITIZE_URL_CAN_PARSE)) {
+          throw new Error(`${args.path} no longer calls URL.canParse as this build expects`)
+        }
+        return {
+          contents: source.replace(
+            SANITIZE_URL_CAN_PARSE,
+            'try { new URL(url); return true; } catch (_) { return false; }'
+          ),
+          loader: 'js'
+        }
+      }
+    )
+  }
+}
+
+// Bundle mermaid as one deferred module: internal lazy imports otherwise emit 103 assets against the shell’s 256 cap, despite all bytes already being downloaded.
+// Unlike WebView engine’s string artifact, page evaluates this source module typed by mermaid-page-engine.ts.
 async function main() {
   const { version } = require(require.resolve('mermaid/package.json'))
   const { outputFiles } = await esbuild.build({
@@ -34,19 +51,18 @@ async function main() {
     },
     bundle: true,
     format: 'esm',
-    // The whole point: one file, so the app bundle emits one deferred chunk for it.
     splitting: false,
-    // Metro transforms this module again; preserve enum assignments for its export analysis.
-    minifyWhitespace: true,
-    minifyIdentifiers: true,
-    minifySyntax: false,
-    // The floor the shell's WebViews hold, the same pair the terminal engine is built for.
-    target: ['chrome74', 'safari15'],
+    minify: true,
+    // Page-only artifact (imported exclusively by mermaid-page-engine.web.ts); match the page bundle's es2022 target.
+    target: ['es2022'],
     write: false,
     charset: 'utf8',
     legalComments: 'none',
     logLevel: 'silent',
     nodePaths: [path.join(mobileRoot, 'node_modules')],
+    // The page imports KaTeX for Markdown math too; left external, both share one katex chunk.
+    external: ['katex'],
+    plugins: [sanitizeUrlWithoutCanParse],
     define: { 'process.env.NODE_ENV': '"production"' }
   })
   const bundle = Buffer.from(outputFiles[0].contents).toString('utf8')

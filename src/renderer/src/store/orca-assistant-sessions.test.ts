@@ -7,22 +7,29 @@ const mocks = vi.hoisted(() => ({
   noteFence: vi.fn()
 }))
 
-vi.mock('@/runtime/structured-agent-session-client', () => ({
+vi.mock('@/runtime/native-chat/requests/structured-agent-session-call', () => ({
   callStructuredAgentSession: mocks.call
 }))
-vi.mock('@/runtime/structured-agent-session-close', () => ({
+vi.mock('@/runtime/native-chat/requests/structured-agent-session-close', () => ({
   closeStructuredAgentSession: mocks.close
 }))
-vi.mock('@/components/native-chat/structured-agent-session-send-attempt', () => ({
-  noteStructuredAgentSessionFence: mocks.noteFence
-}))
-vi.mock('@/components/native-chat/structured-agent-session-message-sender', () => ({
-  sendStructuredAgentSessionMessage: mocks.send
-}))
-vi.mock('@/lib/browser-uuid', () => ({
-  createBrowserUuid: () => '12345678-1234-4234-8234-123456789abc'
+vi.mock(
+  '@/components/native-chat/session/structured/delivery/structured-agent-session-send-attempt',
+  () => ({
+    noteStructuredAgentSessionFence: mocks.noteFence
+  })
+)
+vi.mock(
+  '@/components/native-chat/session/structured/delivery/structured-agent-session-message-sender',
+  () => ({
+    sendStructuredAgentSessionMessage: mocks.send
+  })
+)
+vi.mock('../../../shared/identifiers/non-secure-context-uuid', () => ({
+  createNonSecureContextUuid: () => '12345678-1234-4234-8234-123456789abc'
 }))
 
+const SESSION_ID = '12345678-1234-4234-8234-123456789abc'
 const storage = new Map<string, string>()
 vi.stubGlobal('localStorage', {
   getItem: (key: string) => storage.get(key) ?? null,
@@ -52,7 +59,7 @@ describe('Orca assistant chats', () => {
 
     const sessionId = await store.getState().startSession('claude', 'hello')
 
-    expect(sessionId).toBe('claude_12345678_1234_4234_8234_123456789abc')
+    expect(sessionId).toBe(SESSION_ID)
     expect(mocks.call).toHaveBeenCalledWith(
       { kind: 'local' },
       'agentSession.create',
@@ -62,9 +69,9 @@ describe('Orca assistant chats', () => {
         launchDirectory: 'orca-assistant'
       })
     )
-    expect(mocks.noteFence).toHaveBeenCalledWith('claude_12345678_1234_4234_8234_123456789abc', 3)
+    expect(mocks.noteFence).toHaveBeenCalledWith(SESSION_ID, 3)
     expect(mocks.send).toHaveBeenCalledWith({
-      sessionId: 'claude_12345678_1234_4234_8234_123456789abc',
+      sessionId: SESSION_ID,
       target: { kind: 'local' },
       text: 'hello'
     })
@@ -75,16 +82,13 @@ describe('Orca assistant chats', () => {
     const first = await loadStore()
     await first.getState().startSession('codex')
 
-    first.getState().rememberTitle('codex_12345678_1234_4234_8234_123456789abc', 'Deploy check')
+    first.getState().rememberTitle(SESSION_ID, 'Deploy check')
 
     const reloaded = await loadStore()
     expect(reloaded.getState().sessions).toMatchObject([{ agent: 'codex', title: 'Deploy check' }])
 
-    await reloaded.getState().close('codex_12345678_1234_4234_8234_123456789abc')
-    expect(mocks.close).toHaveBeenCalledWith(
-      { kind: 'local' },
-      'codex_12345678_1234_4234_8234_123456789abc'
-    )
+    await reloaded.getState().close(SESSION_ID)
+    expect(mocks.close).toHaveBeenCalledWith({ kind: 'local' }, SESSION_ID)
     expect((await loadStore()).getState().sessions).toEqual([])
   })
 

@@ -1,5 +1,5 @@
 import path from 'node:path'
-import { getAppEnvironment, hasAppEnvironment } from '../../shared/app-environment'
+import { getAppEnvironment, hasAppEnvironment } from '../../shared/app-lifecycle/app-environment'
 
 const ORCA_ASSISTANT_DIRNAME = 'orca-assistant'
 

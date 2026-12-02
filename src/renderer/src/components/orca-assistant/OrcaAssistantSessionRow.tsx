@@ -1,12 +1,12 @@
 import { useEffect } from 'react'
 import { X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { SessionTime } from '@/components/right-sidebar/ai-vault-session-time'
+import { SessionTime } from '@/components/right-sidebar/ai-vault/session-list/ai-vault-session-time'
 import { translate } from '@/i18n/i18n'
-import { AgentIcon } from '@/lib/agent-catalog'
-import { cn } from '@/lib/utils'
-import { useStructuredConversationName } from '@/runtime/structured-conversation-name'
-import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host'
+import { AgentIcon } from '@/components/agent/icons/AgentIcon'
+import { cn } from '@/lib/class-names'
+import { useStructuredConversationName } from '@/runtime/native-chat/naming/structured-conversation-name'
+import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
 import {
   useOrcaAssistantSessions,
   type OrcaAssistantSession

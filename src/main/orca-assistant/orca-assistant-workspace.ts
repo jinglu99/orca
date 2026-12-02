@@ -4,8 +4,8 @@
 
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
-import { getAppEnvironment } from '../../shared/app-environment'
-import { prependOrcaCliDirToChildPath } from '../cli/orca-cli-child-path'
+import { getAppEnvironment } from '../../shared/app-lifecycle/app-environment'
+import { prependOrcaCliDirToChildPath } from '../cli/launchers/orca-cli-child-path'
 import { ORCA_ASSISTANT_INSTRUCTIONS } from './orca-assistant-instructions'
 import { getOrcaAssistantWorkspacePath } from './orca-assistant-location'
 import { orcaAssistantMcpFiles, type OrcaAssistantCli } from './orca-assistant-mcp-config'

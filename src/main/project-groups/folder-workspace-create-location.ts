@@ -1,87 +1,57 @@
-import type { FolderWorkspaceLayout } from '../../shared/folder-workspace-layout'
-import type { ProjectGroup } from '../../shared/project-group-types'
-import type { Repo } from '../../shared/repo-types'
-import type { IFilesystemProvider } from '../providers/types'
-import {
-  assertFolderWorkspacePathUsable,
-  getFolderWorkspacePathStatusForPath
-} from './folder-workspace-path-status'
+import type { ProjectGroup } from '../../shared/project/groups/project-group-types'
+import type { Repo } from '../../shared/repository/repo-types'
+import { normalizeFolderWorkspaceName } from '../../shared/folder-workspaces/folder-workspaces'
+import { refuseWslHostWindowsDrivePath } from '../runtime/terminal/launch/wsl-host-windows-drive-guard'
+import { FolderWorkspaceCreateRefusedError } from './folder-workspace-create-refusal'
 import { claimGroupWorkspaceContainerDirectory } from './group-workspace-container-directory'
 import { computeGroupWorkspaceContainerPath } from './group-workspace-container-path'
 import { shareGroupWorkspaceContextPaths } from './group-workspace-context-links'
 
-type FolderWorkspaceCreateLocationDeps = {
-  getSshFilesystemProvider: (connectionId: string) => IFilesystemProvider | undefined
-}
-
 /**
- * Settles where a new folder workspace lives and makes that location usable.
- *
- * Shared by the IPC handler and the runtime RPC controller so the two entry points cannot drift
- * on which layout creates a directory and which one demands an existing directory.
+ * Claims the directory a new `isolated-container` folder workspace owns and returns the create
+ * request pinned to it. Claimed (created) rather than validated: the directory is the workspace's
+ * own, and nothing else may already hold it.
  */
-export async function resolveFolderWorkspaceCreateLocation(
+export async function prepareIsolatedFolderWorkspaceCreate<
+  T extends { name?: string; folderPath?: string | null; connectionId?: string | null }
+>(
+  input: T,
   args: {
     group: ProjectGroup
     projectGroups: readonly ProjectGroup[]
     repos: readonly Repo[]
-    layout?: FolderWorkspaceLayout
-    workspaceName: string
-    explicitFolderPath?: string | null
-    connectionId: string | null
     workspaceDir: string
-  },
-  deps: FolderWorkspaceCreateLocationDeps
-): Promise<string> {
-  const explicitFolderPath =
-    typeof args.explicitFolderPath === 'string' && args.explicitFolderPath.trim().length > 0
-      ? args.explicitFolderPath
-      : undefined
-
-  if (args.layout === 'isolated-container') {
-    const containerPath =
-      explicitFolderPath ??
-      computeGroupWorkspaceContainerPath({
-        group: args.group,
-        workspaceName: args.workspaceName,
-        workspaceDir: args.workspaceDir,
-        connectionId: args.connectionId
-      })
-    // Why created rather than validated: this directory is the workspace's own, and nothing else
-    // may already hold it.
-    await claimGroupWorkspaceContainerDirectory(
-      { containerPath, connectionId: args.connectionId },
-      deps
-    )
-    // Why here rather than after the members land: an agent can be launched at the container the
-    // moment the record exists, and starting it without the group's instructions is the failure
-    // this whole step exists to avoid.
-    await shareGroupWorkspaceContextPaths({
+  }
+): Promise<T & { name: string; folderPath: string }> {
+  const explicitFolderPath = input.folderPath?.trim() ? input.folderPath : undefined
+  if (explicitFolderPath) {
+    await refuseWslHostWindowsDrivePath(explicitFolderPath)
+  }
+  const name = normalizeFolderWorkspaceName(input.name, `${args.group.name} workspace`)
+  const connectionId = input.connectionId ?? args.group.connectionId ?? null
+  const folderPath =
+    explicitFolderPath ??
+    computeGroupWorkspaceContainerPath({
       group: args.group,
-      projectGroups: args.projectGroups,
-      repos: args.repos,
-      containerPath,
-      connectionId: args.connectionId
+      workspaceName: name,
+      workspaceDir: args.workspaceDir,
+      connectionId
     })
-    return containerPath
+  try {
+    await claimGroupWorkspaceContainerDirectory({ containerPath: folderPath, connectionId })
+  } catch (error) {
+    // Nothing was stored yet, so this is a refusal, not a partial create.
+    throw new FolderWorkspaceCreateRefusedError(
+      error instanceof Error ? error.message : String(error)
+    )
   }
-
-  const folderPath = explicitFolderPath ?? args.group.parentPath
-  if (!folderPath) {
-    throw new Error('folder_workspace_project_group_not_found')
-  }
-  // Why validated rather than created: a shared-parent workspace adopts a directory the user
-  // already has, so a missing one is a stale registration, not something to materialize.
-  const status = await getFolderWorkspacePathStatusForPath(
-    {
-      folderPath,
-      projectGroupId: args.group.id,
-      connectionId: args.connectionId,
-      projectGroups: args.projectGroups,
-      repos: args.repos
-    },
-    deps
-  )
-  assertFolderWorkspacePathUsable(status)
-  return folderPath
+  // Why before the members land: an agent can launch at the container as soon as the record exists.
+  await shareGroupWorkspaceContextPaths({
+    group: args.group,
+    projectGroups: args.projectGroups,
+    repos: args.repos,
+    containerPath: folderPath,
+    connectionId
+  })
+  return { ...input, name, folderPath }
 }
