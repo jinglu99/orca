@@ -1,4 +1,5 @@
-import { usePluginTaskSources, usePluginTaskSourceSelection } from '@/store/plugin-task-sources'
+import { usePluginTaskSources } from '@/store/plugin-task-sources'
+import { usePluginTaskSourceSelection } from '@/store/plugin-task-source-selection'
 import { resolvePluginPanelIcon } from '@/components/right-sidebar/plugin-panels/plugin-panel-activity-items'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/class-names'
