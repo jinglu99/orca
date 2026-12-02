@@ -2,7 +2,7 @@ import type { TaskPageJiraSummaryGenerationModel } from './jira/creation/use-tas
 import { useEffect } from 'react'
 import { addAppKeyListener, removeAppKeyListener } from '@/lib/keyboard/app-keyboard-router'
 import { hasVisibleOverlay } from '@/lib/overlay-interaction/visible-overlay'
-import { usePluginTaskSourceSelection } from '@/store/plugin-task-sources'
+import { usePluginTaskSourceSelection } from '@/store/plugin-task-source-selection'
 
 function isTextEntryTarget(target: HTMLElement): boolean {
   return (
