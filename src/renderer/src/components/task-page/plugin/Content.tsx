@@ -1,10 +1,8 @@
 import { useCallback, useMemo, useState } from 'react'
 import { LoaderCircle, RefreshCw } from 'lucide-react'
 import type { PluginTaskItem } from '../../../../../shared/plugins/plugin-task-provider'
-import {
-  usePluginTaskSourceSelection,
-  type ActivePluginTaskSource
-} from '@/store/plugin-task-sources'
+import type { ActivePluginTaskSource } from '@/store/plugin-task-sources'
+import { usePluginTaskSourceSelection } from '@/store/plugin-task-source-selection'
 import { useAppStore } from '@/store'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'

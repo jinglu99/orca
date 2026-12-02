@@ -9,7 +9,7 @@ import {
 import { PER_REPO_FETCH_LIMIT } from '../../../../../shared/work-items/work-item-pagination'
 import { isGitRepoKind } from '../../../../../shared/repository/repo-kind'
 import { getGitHubLandingQuery } from '../../../../../shared/work-items/task-github-search'
-import { usePluginTaskSourceSelection } from '../../plugin-task-sources'
+import { usePluginTaskSourceSelection } from '../../plugin-task-source-selection'
 
 const LINEAR_TASK_PREFETCH_LIMIT = 36
 
