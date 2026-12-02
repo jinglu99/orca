@@ -1,6 +1,6 @@
 import { Bot } from 'lucide-react'
 import NativeChatView from '@/components/native-chat/NativeChatView'
-import { NativeChatLoadingCue } from '@/components/native-chat/NativeChatLoadingCue'
+import { NativeChatLoadingCue } from '@/components/native-chat/host-access/NativeChatLoadingCue'
 import { translate } from '@/i18n/i18n'
 import {
   ORCA_ASSISTANT_TARGET,

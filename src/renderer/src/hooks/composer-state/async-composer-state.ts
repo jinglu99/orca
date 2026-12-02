@@ -19,19 +19,25 @@ type ComposerAsyncStateInput = Pick<
   | 'selectedRepoConnectionId'
   | 'selectedRepoHookContextKey'
   | 'selectedRepoIsGit'
-  | 'selectedRepoSettings'
   | 'setName'
 >
 
-import { useState, useRef, useEffect } from 'react'
-import type { OrcaHooks, SetupAgentStartupPolicy } from '../../../../shared/orca-yaml-hook-types'
-import type { IssueCommandReadResult } from '@/runtime/runtime-hooks-client'
-import type { WorkspaceCreateErrorDisplay } from '@/lib/workspace-create-error-format'
-import type { GitHubWorkItem } from '../../../../shared/github/work-item-types'
+import { useState, useRef, useEffect, useCallback } from 'react'
+import type {
+  OrcaHooks,
+  SetupAgentStartupPolicy
+} from '../../../../shared/workspace-setup/orca-yaml-hook-types'
+import type { IssueCommandReadResult } from '@/runtime/repo-hooks/runtime-hooks-client'
+import type { WorkspaceCreateErrorDisplay } from '@/lib/workspace/creation/workspace-create-error-format'
+import type { GitHubWorkItem } from '../../../../shared/github/work-items/work-item-types'
 import { CONTEXTUAL_TOUR_ENABLE_AUTO_WORKSPACE_NAME_EVENT } from '@/components/contextual-tours/contextual-tour-composer-events'
-import type { GitHubRepositoryIdentity } from '../../../../shared/github/pull-request-types'
-import { getRepoSetupAgentStartupPolicy } from './setup-policy-decisions'
-import type { SmartGitHubPrStartPointSelection } from './source-selection-decisions'
+import type { GitHubRepositoryIdentity } from '../../../../shared/github/repositories/repository-identity'
+import { getRepoSetupAgentStartupPolicy } from '../../../../shared/workspace-setup/repo-hook-settings-defaults'
+import { getJiraIssueKeyCasingSeedOptions } from '@/lib/work-items/jira/jira-issue-key-casing'
+import type {
+  SmartGitHubPrStartPointSelection,
+  SmartSourceSelection
+} from './linked-work-items/source-selection-decisions'
 
 export function useComposerAsyncState(input: ComposerAsyncStateInput) {
   const {
@@ -52,7 +58,6 @@ export function useComposerAsyncState(input: ComposerAsyncStateInput) {
     selectedRepoConnectionId,
     selectedRepoHookContextKey,
     selectedRepoIsGit,
-    selectedRepoSettings,
     setName
   } = input
   const { getInitialAutoManagedWorkspaceName, getInitialGitHubPrStartPointSelection } = decisions
@@ -101,7 +106,6 @@ export function useComposerAsyncState(input: ComposerAsyncStateInput) {
 
   const [createError, setCreateError] = useState<WorkspaceCreateErrorDisplay | null>(null)
 
-  // Why: when checked, a successful create keeps the modal open and resets identity fields so the user can queue another worktree.
   const [createMultiple, setCreateMultiple] = useState(false)
 
   const [advancedOpen, setAdvancedOpen] = useState(
@@ -116,6 +120,14 @@ export function useComposerAsyncState(input: ComposerAsyncStateInput) {
   // Why default false: a group create should branch from the latest base like a single-repo
   // create does. Trading that away for speed is the user's call, not the default.
   const [skipGroupMemberBaseFetch, setSkipGroupMemberBaseFetch] = useState(false)
+  // A pending request (non-zero) opens Advanced and brings the Run/Skip choice into view once; the
+  // choice clears it after revealing so a later remount (project switch) cannot replay it.
+  const [setupChoiceRevealRequest, setSetupChoiceRevealRequest] = useState(0)
+  const revealSetupChoice = useCallback(() => {
+    setAdvancedOpen(true)
+    setSetupChoiceRevealRequest((current) => current + 1)
+  }, [])
+  const clearSetupChoiceReveal = useCallback(() => setSetupChoiceRevealRequest(0), [])
 
   const [sparseEnabled, setSparseEnabled] = useState(false)
 
@@ -142,17 +154,18 @@ export function useComposerAsyncState(input: ComposerAsyncStateInput) {
     draftName: persistDraft ? newWorkspaceDraft?.name : null,
     draftLinkedWorkItem: persistDraft ? draftLinkedWorkItemSeed : null,
     initialName,
-    initialLinkedWorkItem: initialLinkedWorkItemSeed
+    initialLinkedWorkItem: initialLinkedWorkItemSeed,
+    ...getJiraIssueKeyCasingSeedOptions()
   })
 
   const nameRef = useRef<string>(name)
 
   const branchAutoNameRef = useRef<string>('')
 
-  // Why: the note we auto-prefilled from a Start-from PR pick, so a later PR change can replace it without clobbering user-typed text.
+  // Track auto-prefilled PR notes separately so source changes never overwrite user text.
   const lastAutoNoteRef = useRef<string>('')
 
-  // Why: let handleBaseBranchPrSelect read the latest note without adding it to deps (would rebuild the callback on every keystroke).
+  // Read the latest note without rebuilding PR-selection callbacks on every keystroke.
   const noteRef = useRef<string>(note)
 
   useEffect(() => {
@@ -160,9 +173,7 @@ export function useComposerAsyncState(input: ComposerAsyncStateInput) {
     noteRef.current = note
   }, [name, note])
 
-  // Why: PR checkout refs resolve async, so submit can still see the linked PR as a checkout source if Create fires before the resolver settles.
-  // Why useState and not `useRef(expr)`: the seed legitimately resolves to null, so a nullish
-  // guard would keep re-running it; useState's initializer runs once without writing in render.
+  // Retain PR checkout intent while async refs resolve; lazy state accepts null without repeatedly seeding during render.
   const [initialSmartGitHubPrStartPointSelection] =
     useState<SmartGitHubPrStartPointSelection | null>(() =>
       getInitialGitHubPrStartPointSelection({
@@ -171,7 +182,7 @@ export function useComposerAsyncState(input: ComposerAsyncStateInput) {
         repoId: selectedRepo?.id ?? initialRepoId
       })
     )
-  const smartGitHubPrStartPointSelectionRef = useRef<SmartGitHubPrStartPointSelection | null>(
+  const smartSourceSelectionRef = useRef<SmartSourceSelection | null>(
     initialSmartGitHubPrStartPointSelection
   )
 
@@ -201,7 +212,7 @@ export function useComposerAsyncState(input: ComposerAsyncStateInput) {
 
   const nameInputRef = useRef<HTMLInputElement | null>(null)
 
-  // Why: mirror agentPrompt into a ref so the once-mounted file-drop listener reads it fresh without re-subscribing, which would reorder composerDropStack.
+  // Keep the once-mounted drop listener fresh without resubscribing and reordering composerDropStack.
   const agentPromptRef = useRef(agentPrompt)
 
   const connectionIdRef = useRef(connectionId)
@@ -215,15 +226,12 @@ export function useComposerAsyncState(input: ComposerAsyncStateInput) {
 
   const selectedRepoPathRef = useRef<string | undefined>(selectedRepoPath)
 
-  const selectedRepoSettingsRef = useRef(selectedRepoSettings)
-
   useEffect(() => {
     agentPromptRef.current = agentPrompt
     connectionIdRef.current = connectionId
     selectedRepoConnectionIdRef.current = selectedRepoConnectionId
     selectedRepoPathRef.current = selectedRepoPath
-    selectedRepoSettingsRef.current = selectedRepoSettings
-  }, [agentPrompt, connectionId, selectedRepoConnectionId, selectedRepoPath, selectedRepoSettings])
+  }, [agentPrompt, connectionId, selectedRepoConnectionId, selectedRepoPath])
 
   return {
     yamlHooks,
@@ -253,6 +261,9 @@ export function useComposerAsyncState(input: ComposerAsyncStateInput) {
     setSelectedGroupMemberRepoIds,
     skipGroupMemberBaseFetch,
     setSkipGroupMemberBaseFetch,
+    setupChoiceRevealRequest,
+    revealSetupChoice,
+    clearSetupChoiceReveal,
     sparseEnabled,
     setSparseEnabled,
     sparseDirectories,
@@ -278,7 +289,7 @@ export function useComposerAsyncState(input: ComposerAsyncStateInput) {
     branchAutoNameRef,
     lastAutoNoteRef,
     noteRef,
-    smartGitHubPrStartPointSelectionRef,
+    smartSourceSelectionRef,
     composerRef,
     promptTextareaRef,
     promptCaretFrameRef,
@@ -289,7 +300,6 @@ export function useComposerAsyncState(input: ComposerAsyncStateInput) {
     selectedRepoSlug,
     setSelectedRepoSlug,
     selectedRepoPath,
-    selectedRepoPathRef,
-    selectedRepoSettingsRef
+    selectedRepoPathRef
   }
 }

@@ -8,7 +8,6 @@ import {
   removeGroupWorkspaceContainerDirectory
 } from './group-workspace-container-directory'
 
-const deps = { getSshFilesystemProvider: () => undefined }
 const roots: string[] = []
 
 async function makeRoot(): Promise<string> {
@@ -26,10 +25,10 @@ describe('group workspace container directory on a real filesystem', () => {
     const root = await makeRoot()
     const containerPath = join(root, 'workspaces', 'platform', 'login')
 
-    await claimGroupWorkspaceContainerDirectory({ containerPath }, deps)
+    await claimGroupWorkspaceContainerDirectory({ containerPath })
     expect(existsSync(containerPath)).toBe(true)
 
-    await expect(claimGroupWorkspaceContainerDirectory({ containerPath }, deps)).rejects.toThrow(
+    await expect(claimGroupWorkspaceContainerDirectory({ containerPath })).rejects.toThrow(
       /folder_workspace_container_exists/
     )
   })
@@ -45,13 +44,13 @@ describe('group workspace container directory on a real filesystem', () => {
     await writeFile(join(groupRoot, 'AGENTS.md'), '# group brief\n')
 
     const containerPath = join(root, 'workspaces', 'platform', 'login')
-    await claimGroupWorkspaceContainerDirectory({ containerPath }, deps)
+    await claimGroupWorkspaceContainerDirectory({ containerPath })
     await symlink(sharedDocs, join(containerPath, 'docs'))
     await symlink(join(groupRoot, 'AGENTS.md'), join(containerPath, 'AGENTS.md'))
     await mkdir(join(containerPath, 'api'), { recursive: true })
     await writeFile(join(containerPath, 'api', 'main.go'), 'package main\n')
 
-    await removeGroupWorkspaceContainerDirectory({ containerPath }, deps)
+    await removeGroupWorkspaceContainerDirectory({ containerPath })
 
     expect(existsSync(containerPath)).toBe(false)
     expect(existsSync(sharedDocs)).toBe(true)
@@ -62,7 +61,7 @@ describe('group workspace container directory on a real filesystem', () => {
   it('treats an already-missing container as removed', async () => {
     const root = await makeRoot()
     await expect(
-      removeGroupWorkspaceContainerDirectory({ containerPath: join(root, 'gone') }, deps)
+      removeGroupWorkspaceContainerDirectory({ containerPath: join(root, 'gone') })
     ).resolves.toBeUndefined()
   })
 })

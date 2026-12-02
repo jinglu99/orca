@@ -1,5 +1,6 @@
-import { expect, test } from './helpers/orca-app'
-import { waitForSessionReady } from './helpers/store'
+import { expect } from '@stablyai/playwright-test'
+import { test } from './desktop/electron-fixtures/orca-app'
+import { waitForSessionReady } from './desktop/renderer-probes/store'
 
 const NAV_BUTTON_NAME = /^(Orca Assistant|Orca 助手)$/
 const NEW_CHAT_NAME = /^(New chat|新会话)$/

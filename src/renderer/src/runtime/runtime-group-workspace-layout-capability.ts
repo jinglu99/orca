@@ -1,9 +1,10 @@
-import type { FolderWorkspace } from '../../../shared/folder-workspace-types'
+import type { FolderWorkspace } from '../../../shared/folder-workspaces/folder-workspace-types'
 import {
   GROUP_WORKSPACE_LAYOUT_RUNTIME_CAPABILITY,
   GROUP_WORKSPACE_LAYOUT_UPDATE_REQUIRED_MESSAGE
 } from '../../../shared/folder-workspace-runtime-capabilities'
-import { assertRuntimeEnvironmentCapability, type RuntimeClientTarget } from './runtime-rpc-client'
+import { assertRuntimeEnvironmentCapability } from './rpc/compatibility/runtime-capability-proof'
+import type { RuntimeClientTarget } from '../../../shared/remote-runtime/host-catalog/runtime-client-target'
 
 export async function assertGroupWorkspaceLayoutCapability(
   target: RuntimeClientTarget,
