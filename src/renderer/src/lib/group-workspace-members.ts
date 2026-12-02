@@ -1,8 +1,8 @@
-import type { FolderWorkspace } from '../../../shared/folder-workspace-types'
-import type { Repo } from '../../../shared/repo-types'
-import type { WorkspaceSource as WorkspaceCreateTelemetrySource } from '../../../shared/workspace-source'
+import type { FolderWorkspace } from '../../../shared/folder-workspaces/folder-workspace-types'
+import type { Repo } from '../../../shared/repository/repo-types'
+import type { WorkspaceSource as WorkspaceCreateTelemetrySource } from '../../../shared/workspace/creation/workspace-source'
 import { planGroupWorkspaceMemberPaths } from '../../../shared/group-workspace-member-path'
-import type { WorktreeSlice } from '@/store/slices/worktree-helpers'
+import type { WorktreeSlice } from '@/store/slices/worktrees/worktree-slice-contract'
 
 export type GroupWorkspaceMemberOutcome =
   | {

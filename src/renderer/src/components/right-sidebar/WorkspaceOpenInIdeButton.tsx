@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useMemo } from 'react'
 import { FolderTree, SquareArrowOutUpRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
@@ -11,11 +11,15 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import {
   WorktreeOpenInMenuItems,
-  WorktreeOpenInSubMenu
-} from '@/components/sidebar/WorktreeOpenInMenu'
-import { useAppStore } from '@/store'
+  WorktreeOpenInSubMenu,
+  type WorktreeOpenInMenuItemsProps
+} from '@/components/sidebar/workspace-actions/open/WorktreeOpenInMenu'
+import { useAppStore } from '@/store/index'
+import { useAppStoreWithHostStatuses } from '@/store/slices/runtime-status/views/use-runtime-status-view'
+import { selectSidebarChildrenByParentIdentity } from '@/store/slices/worktrees/metadata/cross-store-lineage-parents'
+import { selectFolderWorkspaces } from '@/store/workspaces/catalog/workspace-record-fields'
 import { translate } from '@/i18n/i18n'
-import { getAttachedWorktreesForFolderWorkspace } from './folder-workspace-attached-worktrees'
+import { getAttachedWorktreesForFolderWorkspace } from './folder-workspaces/folder-workspace-attached-worktrees'
 import { buildWorkspaceOpenInTargets } from './workspace-open-in-targets'
 
 /**
@@ -27,29 +31,46 @@ import { buildWorkspaceOpenInTargets } from './workspace-open-in-targets'
  * repo at a time, and the member checkouts are otherwise only reachable by hunting down their own
  * sidebar rows and using the context menu there.
  */
+function formatOpenInAppLabel(appName: string): string {
+  return translate(
+    'auto.components.right.sidebar.FileExplorerToolbar.openInApp',
+    'Open in {{app}}',
+    {
+      app: appName
+    }
+  )
+}
+
 export function WorkspaceOpenInIdeButton({
   worktreePath,
-  connectionId
-}: {
-  worktreePath: string
-  connectionId?: string | null
-}): React.JSX.Element {
+  ...owner
+}: Omit<WorktreeOpenInMenuItemsProps, 'disabled' | 'formatLabel'>): React.JSX.Element {
   const activeWorktreeId = useAppStore((s) => s.activeWorktreeId)
   const activeWorkspaceKey = useAppStore((s) => s.activeWorkspaceKey)
-  const folderWorkspaces = useAppStore((s) => s.folderWorkspaces)
-  const workspaceLineageByChildKey = useAppStore((s) => s.workspaceLineageByChildKey)
-  const worktreeLineageById = useAppStore((s) => s.worktreeLineageById)
-  const worktreesByRepo = useAppStore((s) => s.worktreesByRepo)
+  const executionHostId = useAppStore((s) => s.activeWorkspaceExecutionHostId)
+  const folderWorkspaces = useAppStore(selectFolderWorkspaces)
+  const childrenByParentIdentity = useAppStoreWithHostStatuses(
+    selectSidebarChildrenByParentIdentity
+  )
   const repos = useAppStore((s) => s.repos)
 
-  const { folderWorkspace, childWorktrees } = getAttachedWorktreesForFolderWorkspace({
-    activeWorkspaceKey,
-    activeWorktreeId,
-    folderWorkspaces,
-    workspaceLineageByChildKey,
-    worktreeLineageById,
-    worktreesByRepo
-  })
+  const { folderWorkspace, childWorktrees } = useMemo(
+    () =>
+      getAttachedWorktreesForFolderWorkspace({
+        activeWorkspaceKey,
+        activeWorktreeId,
+        executionHostId,
+        folderWorkspaces,
+        childrenByParentIdentity
+      }),
+    [
+      activeWorkspaceKey,
+      activeWorktreeId,
+      executionHostId,
+      folderWorkspaces,
+      childrenByParentIdentity
+    ]
+  )
   const label = translate(
     'auto.components.right.sidebar.FileExplorerToolbar.openInIde',
     'Open in external app'
@@ -93,8 +114,8 @@ export function WorkspaceOpenInIdeButton({
               .map((target) => (
                 <WorktreeOpenInSubMenu
                   key={target.id}
+                  {...owner}
                   worktreePath={target.path}
-                  connectionId={connectionId}
                   label={target.label}
                   icon={<FolderTree className="size-3.5" />}
                 />
@@ -111,17 +132,17 @@ export function WorkspaceOpenInIdeButton({
               .map((target) => (
                 <WorktreeOpenInSubMenu
                   key={target.id}
+                  {...owner}
                   worktreePath={target.path}
-                  connectionId={connectionId}
                   label={target.label}
                 />
               ))}
           </>
         ) : (
           <WorktreeOpenInMenuItems
+            {...owner}
             worktreePath={worktreePath}
-            connectionId={connectionId}
-            labelPrefix="Open in "
+            formatLabel={formatOpenInAppLabel}
           />
         )}
       </DropdownMenuContent>

@@ -6,20 +6,18 @@ import { create } from 'zustand'
 import type {
   AgentSessionAttachResult,
   AgentSessionMutationResult
-} from '../../../shared/agent-session-wire'
-import {
-  createStructuredAgentSessionId,
-  structuredAgentSessionCreateParams
-} from '../../../shared/structured-agent-session-create'
+} from '../../../shared/agent-session/agent-session-wire'
+import { structuredAgentSessionCreateParams } from '../../../shared/agent-session/lifecycle/operations/structured-agent-session-create'
+import { createOrcaSessionId } from '../../../shared/agent-session/identity/orca-session-address'
 import { ORCA_ASSISTANT_LAUNCH_DIRECTORY } from '../../../shared/orca-assistant-session'
-import { FLOATING_TERMINAL_WORKTREE_ID } from '../../../shared/constants'
-import { createBrowserUuid } from '@/lib/browser-uuid'
-import { callStructuredAgentSession } from '@/runtime/structured-agent-session-client'
-import { closeStructuredAgentSession } from '@/runtime/structured-agent-session-close'
-import { toRuntimeWorktreeSelector } from '@/runtime/runtime-worktree-selector'
-import type { RuntimeClientTarget } from '@/runtime/runtime-client-target'
-import { noteStructuredAgentSessionFence } from '@/components/native-chat/structured-agent-session-send-attempt'
-import { sendStructuredAgentSessionMessage } from '@/components/native-chat/structured-agent-session-message-sender'
+import { FLOATING_TERMINAL_WORKTREE_ID } from '../../../shared/workspace/identity/floating-workspace-id'
+import { createNonSecureContextUuid as createBrowserUuid } from '../../../shared/identifiers/non-secure-context-uuid'
+import { callStructuredAgentSession } from '@/runtime/native-chat/requests/structured-agent-session-call'
+import { closeStructuredAgentSession } from '@/runtime/native-chat/requests/structured-agent-session-close'
+import { toRuntimeWorktreeSelector } from '@/runtime/rpc/targets/runtime-worktree-selector'
+import type { RuntimeClientTarget } from '../../../shared/remote-runtime/host-catalog/runtime-client-target'
+import { noteStructuredAgentSessionFence } from '@/components/native-chat/session/structured/delivery/structured-agent-session-send-attempt'
+import { sendStructuredAgentSessionMessage } from '@/components/native-chat/session/structured/delivery/structured-agent-session-message-sender'
 
 export const ORCA_ASSISTANT_AGENTS = ['claude', 'codex'] as const
 export type OrcaAssistantAgent = (typeof ORCA_ASSISTANT_AGENTS)[number]
@@ -100,7 +98,7 @@ type OrcaAssistantSessionsState = Persisted & {
 }
 
 async function createAssistantChat(agent: OrcaAssistantAgent): Promise<OrcaAssistantSession> {
-  const sessionId = createStructuredAgentSessionId(agent, createBrowserUuid)
+  const sessionId = createOrcaSessionId(createBrowserUuid)
   const params = structuredAgentSessionCreateParams({
     sessionId,
     worktree: toRuntimeWorktreeSelector(FLOATING_TERMINAL_WORKTREE_ID),

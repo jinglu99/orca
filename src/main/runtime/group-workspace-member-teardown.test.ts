@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import type { WorkspaceKey } from '../../shared/folder-workspace-types'
+import type { WorkspaceKey } from '../../shared/workspace/identity/workspace-scope'
 import type { WorkspaceLineage } from '../../shared/worktree/lineage-types'
 import {
   listGroupWorkspaceMemberWorktreeIds,

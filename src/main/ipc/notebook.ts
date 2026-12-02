@@ -2,12 +2,13 @@ import { randomUUID } from 'node:crypto'
 import { realpath } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import { ipcMain, type WebContents } from 'electron'
-import type { Store } from '../persistence'
+import type { IpcHandleRegistrar } from './lazy-ipc-handle-group'
+import type { Store } from '../persistence/loading-store/store'
 import {
   resolveDesktopAuthorizedPath,
   resolveUserNamedRegularFile
-} from './local-file-access-resolution'
-import { createSenderScopedRequestCancellations } from './sender-scoped-request-cancellation'
+} from './filesystem/access/local-file-access-resolution'
+import { createSenderScopedRequestCancellations } from './renderer-requests/sender-scoped-request-cancellation'
 import { startNotebookKernel, type NotebookKernel } from '../notebook/notebook-kernel'
 import {
   createNotebookVenv,
@@ -15,14 +16,14 @@ import {
   installIpykernel,
   listPythonEnvironments
 } from '../notebook/python-environments'
-import { notebookVenvParent } from '../../shared/notebook-venv-location'
+import { notebookVenvParent } from '../../shared/editor/notebooks/notebook-venv-location'
 import type {
   CreateVenvResult,
   KernelFrameEvent,
   KernelStartResult,
   PythonEnvironment,
   PythonEnvironments
-} from '../../shared/notebook-kernel-types'
+} from '../../shared/editor/notebooks/notebook-kernel-types'
 
 /** Each renderer document's kernels, by notebook file. */
 const kernelsByOwner = new Map<WebContents, Map<string, NotebookKernel>>()
@@ -38,7 +39,7 @@ function cancelPendingStarts(owner: WebContents, filePath: string): void {
   }
 }
 
-// Why: a reloaded, crashed or closed renderer has lost its sessions, so its kernels go with it.
+// Renderer page teardown must also retire its notebook kernels.
 function kernelsOf(owner: WebContents): Map<string, NotebookKernel> {
   let kernels = kernelsByOwner.get(owner)
   if (!kernels) {
@@ -61,36 +62,34 @@ function kernelsOf(owner: WebContents): Map<string, NotebookKernel> {
   return kernels
 }
 
-// Why the notebook path is user-named: it is an open tab, and it only picks the kernel's cwd and
-// the venv folder. Inside a project it resolves to the real file, so the cwd is its real folder.
-export function registerNotebookHandlers(store: Store): void {
-  ipcMain.handle(
+// Open notebook paths select cwd/venv; project paths canonicalize to their real file.
+export function registerNotebookHandlers(store: Store, ipc: IpcHandleRegistrar = ipcMain): void {
+  ipc.handle(
     'notebook:listPythonEnvironments',
     async (
       _event,
       args: { filePath: string; rootPath: string | null; runWorkspaceInterpreters: boolean }
     ): Promise<PythonEnvironments> => {
       await resolveUserNamedRegularFile(args.filePath, store)
-      // Why the unresolved path: rootPath is in the same (possibly symlinked) form, e.g. /tmp.
+      // Environment listing needs the same unresolved spelling as rootPath.
       return listPythonEnvironments(args.filePath, args.rootPath, {
         runWorkspaceInterpreters: args.runWorkspaceInterpreters === true
       })
     }
   )
 
-  ipcMain.handle(
+  ipc.handle(
     'notebook:describePython',
     (_event, args: { path: string }): Promise<PythonEnvironment | null> => describePython(args.path)
   )
 
-  ipcMain.handle(
+  ipc.handle(
     'notebook:startKernel',
     async (event, args: { filePath: string; python: string }): Promise<KernelStartResult> => {
       const owner = event.sender
       if (owner.isDestroyed()) {
         return { status: 'failed', detail: 'The notebook closed before its kernel started.' }
       }
-      // Each start stays independent until the notebook or issuing document closes.
       const requestToken = randomUUID()
       const controller = startCancellations.begin(event, requestToken)
       if (!controller) {
@@ -102,8 +101,7 @@ export function registerNotebookHandlers(store: Store): void {
       starts.set(args.filePath, pending)
       pending.add(controller)
       try {
-        // Why the real file's folder: relative imports and data paths resolve as on disk, even when
-        // the notebook was opened through a link.
+        // Use the real notebook folder so relative imports and data paths follow disk layout.
         const cwd = dirname(await realpath(await resolveUserNamedRegularFile(args.filePath, store)))
         if (controller.signal.aborted || owner.isDestroyed()) {
           return { status: 'failed', detail: 'The notebook closed before its kernel started.' }
@@ -139,13 +137,13 @@ export function registerNotebookHandlers(store: Store): void {
     }
   )
 
-  ipcMain.handle(
+  ipc.handle(
     'notebook:installIpykernel',
     (_event, args: { python: string }): Promise<{ ok: boolean; detail: string }> =>
       installIpykernel(args.python)
   )
 
-  ipcMain.handle(
+  ipc.handle(
     'notebook:createVenv',
     async (
       _event,
@@ -159,15 +157,15 @@ export function registerNotebookHandlers(store: Store): void {
     }
   )
 
-  ipcMain.handle('notebook:execute', (event, args: { filePath: string; code: string }): void => {
+  ipc.handle('notebook:execute', (event, args: { filePath: string; code: string }): void => {
     kernelsOf(event.sender).get(args.filePath)?.execute(args.code)
   })
 
-  ipcMain.handle('notebook:interrupt', (event, args: { filePath: string }): void => {
+  ipc.handle('notebook:interrupt', (event, args: { filePath: string }): void => {
     kernelsOf(event.sender).get(args.filePath)?.interrupt()
   })
 
-  ipcMain.handle('notebook:shutdownKernel', (event, args: { filePath: string }): void => {
+  ipc.handle('notebook:shutdownKernel', (event, args: { filePath: string }): void => {
     cancelPendingStarts(event.sender, args.filePath)
     const kernels = kernelsOf(event.sender)
     kernels.get(args.filePath)?.shutdown()

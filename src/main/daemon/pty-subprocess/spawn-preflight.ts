@@ -1,16 +1,20 @@
 import type * as pty from 'node-pty'
 import { statSync } from 'node:fs'
 import { release } from 'node:os'
-import { getCmdExePath } from '../../../shared/windows-batch-spawn'
+import { getCmdExePath } from '../../../shared/shell/launch/windows-batch-spawn'
 import {
   ensureNodePtySpawnHelperExecutable,
-  getNodePtySpawnHelperCandidates,
+  getNodePtySpawnHelperCandidates
+} from '../../providers/local-pty/local-pty-executable-spawn'
+import {
   validateWorkingDirectoryAsync,
   WorkingDirectoryValidationAbortedError
-} from '../../providers/local-pty-utils'
-import { resolveSafePtyDefaultCwd } from '../../providers/pty-default-cwd'
-import { TerminalAttachCanceledError } from '../daemon-errors'
-import { DaemonProtocolError } from '../types'
+} from '../../providers/working-directory/validation'
+import { resolveSafePtyDefaultCwd } from '../../providers/working-directory/default-cwd'
+import { TerminalAttachCanceledError, DaemonProtocolError } from '../protocol/daemon-errors'
+
+import { checkDaemonAsyncIo } from '../health/daemon-async-io-probe'
+import { spawnWithSystemConptyFallback } from '../../windows/bundled-conpty-fallback'
 
 export const PTY_SPAWN_HEALTH_TIMEOUT_MS = 4_000
 
@@ -59,9 +63,7 @@ function repairDaemonCwd(): string | null {
       try {
         process.chdir(candidate)
         return candidate
-      } catch {
-        // Try the next stable cwd candidate.
-      }
+      } catch {}
     }
   }
   return null
@@ -98,9 +100,7 @@ function preflightMacNodePtySpawnEnvironment(): void {
       if (statSync(candidate).isFile()) {
         return
       }
-    } catch {
-      // Try the next node-pty native location.
-    }
+    } catch {}
   }
   throw formatMissingDaemonPathError('helper', candidates[0] ?? '<unresolved>')
 }
@@ -109,7 +109,7 @@ function preflightUnixPtySpawnEnvironment(): void {
   if (process.platform === 'win32') {
     return
   }
-  // Why: detached daemons can outlive their launch cwd; repair before every spawn.
+  // Detached daemons can outlive their launch cwd; repair before spawning.
   preflightDaemonCwd()
   preflightMacNodePtySpawnEnvironment()
 }
@@ -169,6 +169,11 @@ export function formatPtySpawnError(err: unknown, shellPath: string, spawnCwd: s
 export async function runPtySpawnHealthProbe(
   timeoutMs = PTY_SPAWN_HEALTH_TIMEOUT_MS
 ): Promise<void> {
+  if ((await checkDaemonAsyncIo()).state === 'stalled') {
+    throw new DaemonProtocolError(
+      'Terminal daemon asynchronous I/O is stalled; restart the terminal daemon.'
+    )
+  }
   const cwd = isExistingDirectory(process.env.ORCA_USER_DATA_PATH)
     ? process.env.ORCA_USER_DATA_PATH
     : resolveSafePtyDefaultCwd()
@@ -184,15 +189,20 @@ export async function runPtySpawnHealthProbe(
         env[key] = value
       }
     }
-    proc = (await loadNodePty()).spawn(command.file, command.args, {
-      name: 'xterm-256color',
-      cols: 2,
-      rows: 1,
-      cwd,
-      env,
-      // Qualify the bundled ConPTY the daemon spawns with (native-pty-spawn.ts), not the OS one.
-      ...(process.platform === 'win32' ? { useConptyDll: true } : {})
-    })
+    const nodePty = await loadNodePty()
+    // Probe the bundled ConPTY used for terminal spawns, falling back as they do (#47506).
+    proc = spawnWithSystemConptyFallback(
+      (useConptyDll) =>
+        nodePty.spawn(command.file, command.args, {
+          name: 'xterm-256color',
+          cols: 2,
+          rows: 1,
+          cwd,
+          env,
+          ...(process.platform === 'win32' ? { useConptyDll } : {})
+        }),
+      command.file
+    )
   } catch (err) {
     throw formatPtySpawnError(err, command.file, cwd)
   }
@@ -207,14 +217,11 @@ export async function runPtySpawnHealthProbe(
       settled = true
       clearTimeout(timer)
       exitDisposable?.dispose()
-      // Windows keeps the conout worker thread and pseudoconsole until kill(), even after the
-      // shell exits; left alive, they hold the probing process open.
+      // Windows needs kill() after shell exit to close the pseudoconsole and its conout worker.
       if (opts?.kill || process.platform === 'win32') {
         try {
           proc.kill()
-        } catch {
-          // Best-effort cleanup for a short-lived health probe.
-        }
+        } catch {}
       }
       if (error) {
         reject(error)

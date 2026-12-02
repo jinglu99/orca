@@ -1,5 +1,5 @@
 import React from 'react'
-import { SettingsSwitch } from '@/components/settings/SettingsFormControls'
+import { Switch } from '@/components/ui/switch'
 import { translate } from '@/i18n/i18n'
 
 /**
@@ -37,11 +37,11 @@ export function GroupMemberBaseFetchToggle({
           )}
         </span>
       </span>
-      <SettingsSwitch
+      <Switch
         checked={skipBaseFetch}
         disabled={disabled}
-        onChange={() => onSkipBaseFetchChange(!skipBaseFetch)}
-        ariaLabel={label}
+        onCheckedChange={onSkipBaseFetchChange}
+        aria-label={label}
       />
     </div>
   )

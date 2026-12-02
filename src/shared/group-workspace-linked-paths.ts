@@ -1,4 +1,4 @@
-import { getRuntimePathBasename, relativePathInsideRoot } from './cross-platform-path'
+import { getRuntimePathBasename, relativePathInsideRoot } from './file-access/cross-platform-path'
 
 /**
  * Entries a coding agent reads from the directory it is started in.

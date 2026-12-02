@@ -1,4 +1,7 @@
-import { relativePathInsideRoot, resolveRuntimePath } from '../../shared/cross-platform-path'
+import {
+  relativePathInsideRoot,
+  resolveRuntimePath
+} from '../../shared/file-access/cross-platform-path'
 
 /**
  * Resolves an explicit create-time worktree path, confined to the workspace root that would
@@ -30,4 +33,21 @@ export function resolveWorktreeCreatePathOverride(
     )
   }
   return resolved
+}
+
+/** A pinned path is checked once up front: no suffix can free it, so the name loop would otherwise
+ *  report an occupied path as an exhausted name search. */
+export async function claimPinnedWorktreePath(
+  overridePath: string | undefined,
+  workspaceRoot: string,
+  isOccupied: (path: string) => boolean | Promise<boolean>
+): Promise<string | null> {
+  if (!overridePath) {
+    return null
+  }
+  const pinned = resolveWorktreeCreatePathOverride(overridePath, workspaceRoot)
+  if (await isOccupied(pinned)) {
+    throw new Error(`A directory already exists at "${pinned}".`)
+  }
+  return pinned
 }

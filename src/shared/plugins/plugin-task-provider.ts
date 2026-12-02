@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { pluginCommandIdSchema, pluginIdSchema } from './plugin-manifest-fields'
+import { pluginCommandIdSchema, pluginIdSchema } from './manifest/plugin-manifest-fields'
 
 /**
  * Plugin task providers (EXPERIMENTAL). A plugin contributes a task source to

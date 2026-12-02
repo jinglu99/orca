@@ -1,10 +1,10 @@
 import { readdir } from 'node:fs/promises'
 import { planGroupWorkspaceLinkedPaths } from '../../shared/group-workspace-linked-paths'
-import { getProjectGroupSubtreeIds } from '../../shared/project-groups'
-import { isGitRepoKind } from '../../shared/repo-kind'
-import type { ProjectGroup } from '../../shared/project-group-types'
-import type { Repo } from '../../shared/repo-types'
-import { createWorktreeSharedPaths } from '../ipc/worktree-symlinks'
+import { getProjectGroupSubtreeIds } from '../../shared/project/groups/project-groups'
+import { isGitRepoKind } from '../../shared/repository/repo-kind'
+import type { ProjectGroup } from '../../shared/project/groups/project-group-types'
+import type { Repo } from '../../shared/repository/repo-types'
+import { createWorktreeSharedPaths } from '../ipc/worktrees/linked-paths/worktree-symlinks'
 
 /**
  * Shares the group root's agent instructions and registered non-git projects into a new container.

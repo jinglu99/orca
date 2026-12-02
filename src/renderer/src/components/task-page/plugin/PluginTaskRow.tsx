@@ -6,8 +6,8 @@ import type {
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { translate } from '@/i18n/i18n'
-import { cn } from '@/lib/utils'
-import { formatRelativeTime } from '../../task-page-source-context'
+import { cn } from '@/lib/class-names'
+import { formatRelativeTime } from '../task-page-source-context'
 
 const STATUS_TONE_CLASSES: Record<PluginTaskStatusTone, string> = {
   neutral: 'border-border/50 bg-muted/40 text-muted-foreground',

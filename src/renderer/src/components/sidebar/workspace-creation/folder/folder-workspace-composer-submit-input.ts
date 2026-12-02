@@ -1,0 +1,54 @@
+import type { AgentLaunchChoice } from '@/lib/agent-session/launch/routing/agent-menu-selection'
+import type { LinkedWorkItemSummary } from '@/lib/workspace/creation/new-workspace'
+import type { AgentStartupSettings } from '../../../../../../shared/agent-launch/startup/agent-startup-plan-inputs'
+import type { AgentLaunchInputViews } from '../../../../../../shared/agent-launch/choices/agent-launch-choices'
+import type { ProjectGroup } from '../../../../../../shared/project/groups/project-group-types'
+import type { TuiAgent } from '../../../../../../shared/agent-launch/catalog/tui-agent'
+import type { LaunchSource } from '../../../../../../shared/telemetry/schemas/telemetry-property-schemas'
+import type { Repo } from '../../../../../../shared/repository/repo-types'
+import type { WorktreeSlice } from '@/store/slices/worktrees/worktree-slice-contract'
+import type { TaskSourceContext } from '../../../../../../shared/work-items/task-source-context'
+
+import type {
+  FolderWorkspaceCreateInput,
+  FolderWorkspaceCreateResult
+} from '../../../../../../shared/folder-workspaces/folder-workspace-create'
+
+export type SubmitFolderWorkspaceCreateParams = {
+  setupSupported?: boolean
+  setupApproval?: Pick<
+    FolderWorkspaceCreateInput,
+    'setupDecision' | 'approvedSetupHash' | 'approvedSetupHashes'
+  >
+  isCancelled?: () => boolean
+  projectGroup: ProjectGroup
+  name: string
+  lastAutoName: string
+  linkedWorkItem: LinkedWorkItemSummary | null
+  linkedTaskSourceContext?: TaskSourceContext | null
+  note: string
+  quickAgent: TuiAgent | null
+  launchChoice?: AgentLaunchChoice
+  legacyLaunchInputs?: AgentLaunchInputViews
+  launchInputs?: AgentLaunchInputViews
+  sessionOptions?: Record<string, string>
+  chatSessionOptions?: Readonly<Record<string, string>>
+  autoRenameBranchFromWork: boolean | undefined
+  settings?: AgentStartupSettings
+  agentCmdOverrides: Record<string, string> | undefined
+  agentArgs?: string | null
+  agentEnv?: Record<string, string>
+  terminalWindowsShell?: string | null
+  isRemote?: boolean
+  launchSource?: LaunchSource
+  runtimeEnvironmentId?: string | null
+  /** Git repos in the group that each get their own worktree inside the new container. */
+  memberRepos?: readonly Repo[]
+  /** Advanced-drawer opt-out: branch members from the base ref already on disk. */
+  skipGroupMemberBaseFetch?: boolean
+  createWorktree?: WorktreeSlice['createWorktree']
+  createFolderWorkspace: (
+    input: FolderWorkspaceCreateInput
+  ) => Promise<FolderWorkspaceCreateResult | null>
+  onOpenChange: (open: boolean) => void
+}
