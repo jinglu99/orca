@@ -7,7 +7,7 @@ import {
   openOrcaAssistant,
   orcaAssistantAttentionPrompt
 } from '@/lib/orca-assistant'
-import { cn } from '@/lib/utils'
+import { cn } from '@/lib/class-names'
 import { useAppStore } from '@/store'
 import { useOrcaAssistantSessions } from '@/store/orca-assistant-sessions'
 

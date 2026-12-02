@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { FolderWorkspace } from '../../../../shared/folder-workspace-types'
-import type { Repo } from '../../../../shared/repo-types'
+import type { FolderWorkspace } from '../../../../shared/folder-workspaces/folder-workspace-types'
+import type { Repo } from '../../../../shared/repository/repo-types'
 import type { CreateWorktreeResult } from '../../../../shared/worktree/create-types'
-import type { WorktreeSlice } from '@/store/slices/worktree-helpers'
+import type { WorktreeSlice } from '@/store/slices/worktrees/worktree-slice-contract'
 
 type CreateWorktreeFn = WorktreeSlice['createWorktree']
 

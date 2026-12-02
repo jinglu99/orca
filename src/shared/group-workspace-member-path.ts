@@ -1,4 +1,4 @@
-import { getRuntimePathBasename, resolveRuntimePath } from './cross-platform-path'
+import { getRuntimePathBasename, resolveRuntimePath } from './file-access/cross-platform-path'
 
 export type GroupWorkspaceMemberRepo = {
   id: string

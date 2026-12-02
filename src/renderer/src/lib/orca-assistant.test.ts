@@ -10,7 +10,7 @@ vi.mock('@/store/orca-assistant-sessions', () => ({
   ORCA_ASSISTANT_AGENTS: ['claude', 'codex'],
   useOrcaAssistantSessions: { getState: () => mocks.chats }
 }))
-vi.mock('@/lib/agent-catalog', () => ({ getAgentCatalog: () => [] }))
+vi.mock('@/lib/agent-catalog/agent-catalog', () => ({ getAgentCatalog: () => [] }))
 vi.mock('@/i18n/i18n', () => ({ translate: (_key: string, fallback: string) => fallback }))
 
 import {
@@ -56,7 +56,7 @@ describe('assistant agents', () => {
     expect(defaultOrcaAssistantAgent({ defaultTuiAgent: 'codex', disabledTuiAgents: [] })).toBe(
       'codex'
     )
-    expect(defaultOrcaAssistantAgent({ defaultTuiAgent: 'gemini', disabledTuiAgents: [] })).toBe(
+    expect(defaultOrcaAssistantAgent({ defaultTuiAgent: 'aider', disabledTuiAgents: [] })).toBe(
       'claude'
     )
   })
@@ -66,14 +66,16 @@ describe('countAgentsNeedingAttention', () => {
   it("counts fresh waiting and blocked agents, never the assistant's own chats", () => {
     expect(
       countAgentsNeedingAttention(
-        {
-          [`tab-a:${LEAF}`]: status('waiting'),
-          [`tab-b:${LEAF}`]: status('blocked'),
-          [`tab-c:${LEAF}`]: status('working'),
-          [`tab-d:${LEAF}`]: status('waiting', { restoredUnconfirmed: true }),
-          [`tab-e:${LEAF}`]: status('waiting', { updatedAt: Date.now() - 2 * 60 * 60 * 1000 }),
-          'orca-assistant:claude_1:claude_1': status('waiting')
-        },
+        new Map(
+          Object.entries({
+            [`tab-a:${LEAF}`]: status('waiting'),
+            [`tab-b:${LEAF}`]: status('blocked'),
+            [`tab-c:${LEAF}`]: status('working'),
+            [`tab-d:${LEAF}`]: status('waiting', { restoredUnconfirmed: true }),
+            [`tab-e:${LEAF}`]: status('waiting', { updatedAt: Date.now() - 2 * 60 * 60 * 1000 }),
+            'orca-assistant:claude_1:claude_1': status('waiting')
+          })
+        ),
         ['claude_1']
       )
     ).toBe(2)

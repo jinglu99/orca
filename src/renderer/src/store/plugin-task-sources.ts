@@ -1,11 +1,17 @@
 import { useEffect, useMemo } from 'react'
 import { create } from 'zustand'
-import type { PluginHostListEntry, PluginHostTaskProvider } from '../../../preload/api-types'
+import type {
+  PluginHostListEntry,
+  PluginHostTaskProvider
+} from '../../../shared/plugins/plugin-list-entry'
 import {
   pluginTaskSourceKey,
   type PluginTaskItem
 } from '../../../shared/plugins/plugin-task-provider'
-import { ensurePluginPanelsLoaded, usePluginPanelsStore } from './plugin-panels'
+import {
+  ensurePluginPanelsLoaded,
+  usePluginPanelsStore
+} from './plugins/catalog/plugin-contribution-catalog'
 
 /** A task provider contributed by an enabled plugin, flattened for the Tasks page. */
 export type ActivePluginTaskSource = PluginHostTaskProvider & {

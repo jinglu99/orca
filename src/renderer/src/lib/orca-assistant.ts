@@ -3,18 +3,21 @@
 // command palette, attention hint) goes through openOrcaAssistant.
 
 import { translate } from '@/i18n/i18n'
-import { getAgentCatalog } from '@/lib/agent-catalog'
+import { getAgentCatalog } from '@/lib/agent-catalog/agent-catalog'
 import { useAppStore } from '@/store'
 import {
   ORCA_ASSISTANT_AGENTS,
   useOrcaAssistantSessions,
   type OrcaAssistantAgent
 } from '@/store/orca-assistant-sessions'
-import { isFreshNonDoneAgentStatus } from '../../../shared/agent-status-freshness'
-import type { AgentStatusEntry } from '../../../shared/agent-status-types'
-import type { GlobalSettings } from '../../../shared/global-settings-types'
-import { DEFAULT_DISABLED_TUI_AGENTS, isTuiAgentEnabled } from '../../../shared/tui-agent-selection'
-import type { TuiAgent } from '../../../shared/tui-agent'
+import { isFreshNonDoneAgentStatus } from '../../../shared/agent-status/contracts/agent-status-freshness'
+import type { AgentStatusEntry } from '../../../shared/agent-status/contracts/agent-status-types'
+import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
+import {
+  DEFAULT_DISABLED_TUI_AGENTS,
+  isTuiAgentEnabled
+} from '../../../shared/agent-launch/catalog/tui-agent-selection'
+import type { TuiAgent } from '../../../shared/agent-launch/catalog/tui-agent'
 
 type AssistantSettings = Pick<GlobalSettings, 'defaultTuiAgent' | 'disabledTuiAgents'>
 type AssistantStatusEntry = Parameters<typeof isFreshNonDoneAgentStatus>[0] &
@@ -43,12 +46,12 @@ export function agentDisplayLabel(agent: TuiAgent): string {
 
 /** Agents (other than the assistant's own chats) stopped on a question or an approval right now. */
 export function countAgentsNeedingAttention(
-  agentStatusByPaneKey: Record<string, AssistantStatusEntry>,
+  agentStatusByPaneKey: ReadonlyMap<string, AssistantStatusEntry>,
   assistantSessionIds: readonly string[],
   now = Date.now()
 ): number {
   let count = 0
-  for (const [paneKey, entry] of Object.entries(agentStatusByPaneKey)) {
+  for (const [paneKey, entry] of agentStatusByPaneKey) {
     if (
       (entry.state === 'waiting' || entry.state === 'blocked') &&
       isFreshNonDoneAgentStatus(entry, now) &&

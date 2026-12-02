@@ -1,18 +1,18 @@
-import { ipcMain } from 'electron'
+import type { IpcHandleRegistrar } from './lazy-ipc-handle-group'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { homedir } from 'node:os'
-import type { DetectedOpenInApplication } from '../../shared/shell-open-types'
+import type { DetectedOpenInApplication } from '../../shared/shell/opening/shell-open-types'
 import { detectOpenInApplications } from '../open-in-app-detection'
 import { loadOpenInAppIcons } from '../open-in-app-icons'
 
-export function registerOpenInAppHandlers(): void {
-  ipcMain.handle(
+export function registerOpenInAppHandlers(ipc: IpcHandleRegistrar): void {
+  ipc.handle(
     'shell:getOpenInAppIcons',
     (_event, commands: string[]): Promise<Record<string, string>> =>
       loadOpenInAppIcons(Array.isArray(commands) ? commands : [])
   )
 
-  ipcMain.handle('shell:detectOpenInApplications', (): DetectedOpenInApplication[] =>
+  ipc.handle('shell:detectOpenInApplications', (): DetectedOpenInApplication[] =>
     detectOpenInApplications({
       platform: process.platform,
       homePath: homedir(),

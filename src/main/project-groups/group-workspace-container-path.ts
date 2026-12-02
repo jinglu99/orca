@@ -3,9 +3,9 @@ import {
   isWindowsAbsolutePathLike,
   normalizeRuntimePathSeparators,
   resolveRuntimePath
-} from '../../shared/cross-platform-path'
-import type { ProjectGroup } from '../../shared/project-group-types'
-import { sanitizeWorktreeName } from '../ipc/worktree-logic'
+} from '../../shared/file-access/cross-platform-path'
+import type { ProjectGroup } from '../../shared/project/groups/project-group-types'
+import { sanitizeWorktreeName } from '../ipc/worktrees/paths/worktree-name-sanitization'
 
 type ContainerGroup = Pick<ProjectGroup, 'name' | 'parentPath'>
 

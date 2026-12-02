@@ -1,7 +1,7 @@
 import React from 'react'
 import RepoMultiCombobox from '@/components/ui/repo-multi-combobox'
 import { translate } from '@/i18n/i18n'
-import type { Repo } from '../../../../shared/repo-types'
+import type { Repo } from '../../../../shared/repository/repo-types'
 
 /**
  * Picks which of a group's repos the new workspace checks out.

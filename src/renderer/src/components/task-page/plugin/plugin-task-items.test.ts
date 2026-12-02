@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { PluginHostListEntry } from '../../../../../preload/api-types'
+import type { PluginHostListEntry } from '../../../../../shared/plugins/plugin-list-entry'
 import { collectActivePluginTaskSources } from '@/store/plugin-task-sources'
 import { filterPluginTaskItems, getPluginTaskWorkspaceName } from './plugin-task-items'
 

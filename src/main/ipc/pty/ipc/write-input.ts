@@ -1,17 +1,22 @@
+import { isTerminalInputPaused } from '../../../runtime/terminal/input/terminal-input-admission'
 import type { IpcMainEvent, IpcMainInvokeEvent } from 'electron'
 import type { PtyRendererDelivery } from '../session'
 import type { OrcaRuntimeService } from '../../../runtime/orca-runtime'
-import type { IPtyProvider } from '../../../providers/types'
-import { isPtyWriteUnavailableError } from '../../../providers/pty-write-unavailable-error'
+import type { IPtyProvider } from '../../../providers/pty/provider-contract'
+import { isPtyWriteUnavailableError } from '../../../providers/pty/write-unavailable-error'
 import {
   isTerminalInputTooLargeWithDeferredMeasurement,
   iterateTerminalInputChunks
-} from '../../../../shared/terminal-input'
+} from '../../../../shared/terminal/input/terminal-input'
 import { ptyOwnership } from '../provider/ownership-state'
 import { tryGetProviderForPty } from '../provider/registry'
-import type { TerminalInputKind } from '../../../../shared/terminal-input-kind'
+import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
+import type { TerminalInputKind } from '../../../../shared/terminal/input/terminal-input-kind'
 import { interactiveOutputCharsByPty, lastInputAtByPty } from '../delivery/visibility-state'
-import { isSettledWrite, type WriteSettlement } from '../../../../shared/pty-write-settlement'
+import {
+  isSettledWrite,
+  type WriteSettlement
+} from '../../../../shared/terminal/pty/lifecycle/pty-write-settlement'
 
 export function isMainWindowPtyIpcEvent(
   event: IpcMainEvent | IpcMainInvokeEvent,
@@ -31,8 +36,9 @@ export type PtyWritePayload = {
   id: string
   data: string
   inputKind: TerminalInputKind
-  /** Accepted-write callers only: wait for the provider's settlement, on any provider. */
   requireWriteSettlement?: true
+  /** The startup-dialog card this choice was clicked on; refused unless the screen still reads as it. */
+  requireStartupDialog?: string
 }
 export type PtyViewportClaimPayload = { id: string; cols: number; rows: number }
 
@@ -68,10 +74,20 @@ export function createPtyWriteInput(deps: {
 
   const writePtyProviderInputWithinLimit = (
     provider: IPtyProvider,
-    id: string,
-    data: string,
+    args: PtyWritePayload,
     verify = false
   ): boolean | Promise<boolean> => {
+    const { id, data } = args
+    if (runtime && isTerminalInputPaused(runtime, id, 'desktop')) {
+      return false
+    }
+    if (
+      args.requireStartupDialog !== undefined &&
+      !runtime?.claimStartupDialogChoice(id, args.requireStartupDialog)
+    ) {
+      return false
+    }
+    noteRendererPtyInput(args)
     const chunks = iterateTerminalInputChunks(data)
     const first = chunks.next()
     if (first.done) {
@@ -121,21 +137,21 @@ export function createPtyWriteInput(deps: {
 
   const writePtyProviderInput = (
     provider: IPtyProvider,
-    id: string,
-    data: string,
+    args: PtyWritePayload,
     verify = false
   ): boolean | Promise<boolean> => {
+    const { id, data } = args
     try {
       const tooLarge = isTerminalInputTooLargeWithDeferredMeasurement(data)
       if (typeof tooLarge === 'boolean') {
-        return tooLarge ? false : writePtyProviderInputWithinLimit(provider, id, data, verify)
+        return tooLarge ? false : writePtyProviderInputWithinLimit(provider, args, verify)
       }
       return tooLarge
         .then((result) => {
           if (result) {
             return false
           }
-          return writePtyProviderInputWithinLimit(provider, id, data, verify)
+          return writePtyProviderInputWithinLimit(provider, args, verify)
         })
         .catch((error) => {
           return failedWrite(id, error, verify)
@@ -168,8 +184,7 @@ export function createPtyWriteInput(deps: {
         }
         wroteChunk = true
         if (!nextChunk.done) {
-          // setImmediate, not setTimeout(0): the yield exists to let abort/data callbacks run
-          // between chunks, and a clamped timer tick per 16 KiB is pure latency.
+          // Yield through the check phase for abort/data callbacks without a clamped timer tick per 16 KiB.
           await new Promise((resolve) => setImmediate(resolve))
         }
         chunk = nextChunk
@@ -186,7 +201,10 @@ export function createPtyWriteInput(deps: {
     value !== null &&
     typeof (value as { id?: unknown }).id === 'string' &&
     (value as { id: string }).id.length > 0 &&
-    typeof (value as { data?: unknown }).data === 'string'
+    typeof (value as { data?: unknown }).data === 'string' &&
+    (!('requireStartupDialog' in value) ||
+      value.requireStartupDialog === undefined ||
+      typeof value.requireStartupDialog === 'string')
 
   const isPtyViewportClaimPayload = (value: unknown): value is PtyViewportClaimPayload =>
     typeof value === 'object' &&
@@ -207,6 +225,7 @@ export function createPtyWriteInput(deps: {
     lastInputAtByPty.set(args.id, performance.now())
     interactiveOutputCharsByPty.set(args.id, 0)
     runtime?.terminalRunFacts?.recordInput(args.id, args.inputKind, args.data)
+    runtime?.noteRemoteDesktopHostInput(args.id, args.inputKind, args.data)
   }
 
   const writeAndObserveInput = (
@@ -215,26 +234,25 @@ export function createPtyWriteInput(deps: {
     verify = false
   ): boolean | Promise<boolean> => {
     const observe = (accepted: boolean): boolean => {
-      if (accepted && args.inputKind === 'driving' && ptyOwnership.get(args.id) === null) {
+      if (
+        accepted &&
+        args.inputKind === 'driving' &&
+        ptyOwnership.get(args.id) === LOCAL_EXECUTION_HOST_ID
+      ) {
         runtime?.observeClaudeTerminalEvidence?.(args.id, { kind: 'input', data: args.data })
       }
       return accepted
     }
-    const result = writePtyProviderInput(provider, args.id, args.data, verify)
+    const result = writePtyProviderInput(provider, args, verify)
     return typeof result === 'boolean' ? observe(result) : result.then(observe)
   }
 
   const writePtyInput = (args: PtyWritePayload): boolean | Promise<boolean> => {
-    // Why: mobile-presence-lock defense-in-depth — the renderer's onData guard can let one keystroke slip during the state-flip lag, so catch it server-side. See docs/mobile-presence-lock.md.
-    if (runtime?.getDriver(args.id).kind === 'mobile') {
-      return false
-    }
     const provider = ptyOwnership.has(args.id) ? tryGetProviderForPty(args.id) : undefined
     if (!provider) {
       return false
     }
     try {
-      noteRendererPtyInput(args)
       return writeAndObserveInput(provider, args)
     } catch {
       return false
@@ -249,19 +267,15 @@ export function createPtyWriteInput(deps: {
     if (!provider?.hasPty?.(args.id)) {
       return false
     }
-    noteRendererPtyInput(args)
     return writeAndObserveInput(provider, args, true)
   }
 
   const writePtyInputAccepted = (args: PtyWritePayload): boolean | Promise<boolean> => {
-    if (runtime?.getDriver(args.id).kind === 'mobile') {
-      return false
-    }
     if (args.requireWriteSettlement === true) {
       return writePtyInputSettled(args)
     }
-    // Why: the ack infers Ctrl+C/Escape reached the local PTY; SSH providers are fire-and-forget relay notifications and can't truthfully acknowledge yet.
-    if (ptyOwnership.get(args.id) !== null) {
+    // Only local ownership can acknowledge delivery; SSH relay writes remain fire-and-forget.
+    if (ptyOwnership.get(args.id) !== LOCAL_EXECUTION_HOST_ID) {
       return false
     }
     const provider = tryGetProviderForPty(args.id)
@@ -269,7 +283,6 @@ export function createPtyWriteInput(deps: {
       return false
     }
     try {
-      noteRendererPtyInput(args)
       return writeAndObserveInput(provider, args)
     } catch {
       return false

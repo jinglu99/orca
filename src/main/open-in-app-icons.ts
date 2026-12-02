@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { app } from 'electron'
-import { resolveExternalEditorLaunchSpec } from './external-editor-launch'
+import { resolveExternalEditorLaunchSpec } from './external-editors/external-editor-launch'
 import { extractIcnsPngEntries, pickIcnsPngForDisplay } from './icns-png-extraction'
 import {
   getMacAppBundlePath,

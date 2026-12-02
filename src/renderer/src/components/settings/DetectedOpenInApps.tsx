@@ -6,10 +6,10 @@ import {
   DropdownMenuSeparator,
   DropdownMenuShortcut
 } from '@/components/ui/dropdown-menu'
-import { InstalledOpenInApplicationIcon } from '@/lib/open-in-app-catalog'
+import { InstalledOpenInApplicationIcon } from '@/lib/files/os-open/open-in-app-catalog'
 import { translate } from '@/i18n/i18n'
-import type { DetectedOpenInApplication } from '../../../../shared/shell-open-types'
-import type { OpenInApplication } from '../../../../shared/ui-chrome-types'
+import type { DetectedOpenInApplication } from '../../../../shared/shell/opening/shell-open-types'
+import type { OpenInApplication } from '../../../../shared/ui-chrome/ui-chrome-types'
 
 /**
  * Editors found on this machine, fetched once when the setting mounts.

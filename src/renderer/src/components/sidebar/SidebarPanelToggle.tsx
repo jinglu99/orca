@@ -30,8 +30,8 @@ export function SidebarPanelToggle(): React.JSX.Element {
     <div
       role="group"
       aria-label={translate('dashboard.sidebar.panel', 'Sidebar panel')}
-      // Why min-w-0 + truncate: long localized labels (es "Espacios de trabajo") must not wrap out of the h-8 header.
-      className="ml-1 flex min-w-0 items-center gap-0.5"
+      // Why relative: stays clickable over the header's fold button; min-w-0 + truncate keep long labels in the h-8 row.
+      className="relative ml-1 flex min-w-0 items-center gap-0.5"
     >
       <Button
         type="button"

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parsePluginManifest } from './plugin-manifest'
+import { parsePluginManifest } from './manifest/plugin-manifest'
 import { pluginTaskDetailResultSchema, pluginTaskListResultSchema } from './plugin-task-provider'
 
 function manifestWith(contributes: Record<string, unknown>): Record<string, unknown> {
