@@ -45,6 +45,7 @@ import { shouldFiltersHideAllRows } from './sidebar-empty-state-gate'
 import { useWorkspaceBoardStatuses } from '../../workspace-status/presentation/use-workspace-board-statuses'
 import { ProjectsCollapseAllButton } from '../controls/ProjectsCollapseAllButton'
 import { ChildWorkspacesCollapseAllButton } from '../controls/ChildWorkspacesCollapseAllButton'
+import { useChildWorkspacesStartFolded } from './use-child-workspaces-start-folded'
 import { useProjectsCollapseShortcut } from '../controls/use-projects-collapse-shortcut'
 import { useProjectsCollapseAllAnnouncement } from '../controls/use-projects-collapse-all-announcement'
 import {
@@ -168,6 +169,7 @@ const WorktreeList = React.memo(function WorktreeList({
     [rowModel.occurrencePlan]
   )
   const effectiveCollapsedGroups = rowModel.effectiveCollapsedGroups
+  useChildWorkspacesStartFolded(rowModel.rows)
   const projectCollapseKeys = useMemo(
     () => (groupBy === 'repo' ? getRenderedProjectCollapseKeys(rowModel.sectionRows) : []),
     [groupBy, rowModel.sectionRows]
