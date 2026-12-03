@@ -7615,7 +7615,9 @@
           "92154beb7e": "Nouvel espace de travail",
           "addProject": "Ajouter un projet",
           "expandAllProjects": "Développer tous les projets",
-          "collapseAllProjects": "Réduire tous les projets"
+          "collapseAllProjects": "Réduire tous les projets",
+          "collapseAllChildWorkspaces": "Réduire tous les espaces de travail enfants",
+          "expandAllChildWorkspaces": "Développer tous les espaces de travail enfants"
         },
         "SidebarNav": {
           "80611a8b10": "Recherche",

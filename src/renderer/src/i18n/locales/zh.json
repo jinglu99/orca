@@ -6976,7 +6976,9 @@
           "92154beb7e": "新工作区",
           "addProject": "添加项目",
           "expandAllProjects": "展开所有项目",
-          "collapseAllProjects": "折叠所有项目"
+          "collapseAllProjects": "折叠所有项目",
+          "collapseAllChildWorkspaces": "折叠全部子工作区",
+          "expandAllChildWorkspaces": "展开全部子工作区"
         },
         "SidebarNav": {
           "80611a8b10": "搜索",
