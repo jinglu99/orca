@@ -7051,7 +7051,9 @@
           "92154beb7e": "새로운 워크스페이스",
           "addProject": "프로젝트 추가",
           "expandAllProjects": "모든 프로젝트 확장",
-          "collapseAllProjects": "모든 프로젝트 축소"
+          "collapseAllProjects": "모든 프로젝트 축소",
+          "collapseAllChildWorkspaces": "모든 하위 작업 공간 접기",
+          "expandAllChildWorkspaces": "모든 하위 작업 공간 펼치기"
         },
         "SidebarNav": {
           "80611a8b10": "검색",

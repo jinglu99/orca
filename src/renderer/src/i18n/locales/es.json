@@ -7228,7 +7228,9 @@
           "92154beb7e": "Nuevo espacio de trabajo",
           "addProject": "Agregar proyecto",
           "expandAllProjects": "Expandir todos los proyectos",
-          "collapseAllProjects": "Contraer todos los proyectos"
+          "collapseAllProjects": "Contraer todos los proyectos",
+          "collapseAllChildWorkspaces": "Contraer todos los espacios de trabajo secundarios",
+          "expandAllChildWorkspaces": "Expandir todos los espacios de trabajo secundarios"
         },
         "SidebarNav": {
           "80611a8b10": "Buscar",

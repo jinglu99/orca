@@ -36,10 +36,8 @@ import {
 
 import { translate } from '@/i18n/i18n'
 import { getAgentLabel } from '@/lib/agent-catalog/agent-catalog'
-import {
-  isolatedGroupWorkspaceLayout,
-  startGroupWorkspaceMemberWorktrees
-} from '../../group-workspace-member-fanout'
+import { isolatedGroupWorkspaceLayout } from '../../group-workspace-member-fanout'
+import { startFoldedGroupWorkspaceMemberWorktrees } from '../../group-workspace-members-collapse'
 import type { SubmitFolderWorkspaceCreateParams } from './folder-workspace-composer-submit-input'
 
 export async function submitFolderWorkspaceCreate({
@@ -221,7 +219,7 @@ export async function submitFolderWorkspaceCreate({
     return false
   }
   const workspace = result.folderWorkspace
-  startGroupWorkspaceMemberWorktrees(workspace, launchSource, groupMembers)
+  startFoldedGroupWorkspaceMemberWorktrees(workspace, launchSource, groupMembers)
   reviewSetupTrustMismatch(
     useAppStore.getState,
     projectGroupHookTrustKey(projectGroup),
