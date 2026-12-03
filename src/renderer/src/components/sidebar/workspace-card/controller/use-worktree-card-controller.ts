@@ -13,6 +13,7 @@ import { useWorktreeCardReviewDetails } from '../details/use-worktree-card-revie
 import { useWorktreeCardSecondaryDetails } from '../details/use-worktree-card-secondary-details'
 import { useWorktreeCardWorkspaceActions } from './use-worktree-card-workspace-actions'
 import { useAutoNameFailure } from '../identity/use-auto-name-failure'
+import { useAppStore } from '@/store'
 
 export function useWorktreeCardController(props: ResolvedWorktreeCardProps) {
   const { worktree, repo, compactLine, renameRowKey } = props
@@ -35,6 +36,12 @@ export function useWorktreeCardController(props: ResolvedWorktreeCardProps) {
     linearIssueFallbackEntry: review.linearIssueFallbackEntry,
     prDisplay: review.prDisplay
   })
+
+  // The flat Workspaces list has no project headers, so a main worktree reads as its repo, not its branch.
+  const showRepoAsTitle =
+    useAppStore((s) => s.groupBy === 'none') &&
+    worktree.isMainWorktree &&
+    worktree.displayNameMode !== 'fixed'
 
   // A bot's worker line on a disconnected server can't know its live state, so it shows none.
   const showStatus =
@@ -183,6 +190,7 @@ export function useWorktreeCardController(props: ResolvedWorktreeCardProps) {
     ...foundation,
     ...review,
     ...linked,
+    ...(showRepoAsTitle && repo ? { visibleCardTitle: repo.displayName } : {}),
     setTitleRenaming,
     detailsHoverControl,
     autoNameFailure,
