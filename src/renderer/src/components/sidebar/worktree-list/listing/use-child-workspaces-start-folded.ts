@@ -24,7 +24,9 @@ export function useChildWorkspacesStartFolded(rows: readonly Row[]): void {
       }
       const marker = `${DEFAULT_FOLDED_MARKER_PREFIX}${row.lineageGroupKey}`
       if (!collapsedGroups.has(marker)) {
-        next ??= new Set(collapsedGroups)
+        if (next === null) {
+          next = new Set(collapsedGroups)
+        }
         next.add(marker)
         // A just-created child is revealed by unfolding its parent; don't fold it straight back.
         if (!activeWorktreeId || !row.lineageChildWorktreeIds?.includes(activeWorktreeId)) {
