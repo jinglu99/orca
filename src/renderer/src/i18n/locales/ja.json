@@ -6955,7 +6955,9 @@
           "92154beb7e": "新規ワークスペース",
           "addProject": "プロジェクトを追加",
           "expandAllProjects": "すべてのプロジェクトを展開",
-          "collapseAllProjects": "すべてのプロジェクトを折りたたむ"
+          "collapseAllProjects": "すべてのプロジェクトを折りたたむ",
+          "collapseAllChildWorkspaces": "すべての子ワークスペースを折りたたむ",
+          "expandAllChildWorkspaces": "すべての子ワークスペースを展開"
         },
         "SidebarNav": {
           "80611a8b10": "検索",

@@ -8063,7 +8063,9 @@
           "92154beb7e": "New workspace",
           "addProject": "Add project",
           "expandAllProjects": "Expand all projects",
-          "collapseAllProjects": "Collapse all projects"
+          "collapseAllProjects": "Collapse all projects",
+          "collapseAllChildWorkspaces": "Collapse all child workspaces",
+          "expandAllChildWorkspaces": "Expand all child workspaces"
         },
         "SidebarNav": {
           "80611a8b10": "Search",
