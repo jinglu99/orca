@@ -139,7 +139,7 @@ jobs:
       # trusts; '-' gets past that lookup and the hook signs with the self-signed cert instead.
       - name: Package and publish
         run: >-
-          node config/scripts/ensure-native-runtime.mjs --runtime=electron &&
+          node config/scripts/native-build/node-addons/ensure-native-runtime.mjs --runtime=electron &&
           pnpm exec electron-builder --config config/electron-builder.config.cjs --mac dmg zip --arm64
           --publish always
           -c.mac.identity=-
