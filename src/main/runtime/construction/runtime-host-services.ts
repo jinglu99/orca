@@ -69,7 +69,7 @@ export abstract class OrcaRuntimeWithPreservedBranchCleanup extends RuntimeAgent
     ...args: Calls.UpdateLegacyWorkerTerminalRecoveryRetryArgs
   ): Calls.UpdateLegacyWorkerTerminalRecoveryRetryResult
   protected abstract resolveFolderWorkspaceConnectionId(workspace: FolderWorkspace): string | null
-  abstract removeManagedWorktree(worktreeSelector: string): Promise<RemoveWorktreeResult>
+  abstract removeManagedWorktree(...args: Calls.RemoveWorktreeArgs): Promise<RemoveWorktreeResult>
 
   protected abstract runWorktreeTerminalMutation<T>(
     worktreeId: string,
@@ -295,7 +295,8 @@ export abstract class OrcaRuntimeWithPreservedBranchCleanup extends RuntimeAgent
       this.dropAgentStatusForRemovedWorktreeFn?.(worktreeId, ALL_EXECUTION_HOSTS_SCOPE)
     },
     emitWorktreeLifecycle: (event) => this.worktreeLifecycleEvents.emit(event),
-    removeMemberWorktree: (worktreeId) => this.removeManagedWorktree(`id:${worktreeId}`),
+    removeMemberWorktree: (worktreeId) =>
+      this.removeManagedWorktree(`id:${worktreeId}`, { waitForBackgroundRemoval: true }),
     isBotGroupHome: async (id) =>
       (await import('../../bots/bot-group-runtime')).isBotGroupHomeFolderWorkspace(this, id)
   })

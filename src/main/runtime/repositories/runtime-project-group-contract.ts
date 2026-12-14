@@ -22,7 +22,7 @@ export type RuntimeProjectGroupDependencies = {
   ) => Promise<{ finish(removed: boolean): Promise<void> }>
   cleanupRemovedFolderWorkspaceState: (worktreeId: string) => void | Promise<void>
   emitWorktreeLifecycle: (event: RuntimeWorktreeLifecycleEvent) => void
-  /** Removes one isolated-container member checkout through the ordinary worktree removal path. */
+  /** Removes one isolated-container member checkout; resolves only after Git finished, since the container is deleted next. */
   removeMemberWorktree?: (worktreeId: string) => Promise<RemoveWorktreeResult>
   isBotGroupHome?: (folderWorkspaceId: string) => boolean | Promise<boolean>
   finishFolderCreation?: (

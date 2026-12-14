@@ -116,4 +116,8 @@ export type CandidateResult = Promise<WorkspaceSelectorCandidate>
 export type FinishGroupFolderCreation = NonNullable<
   RuntimeProjectGroupDependencies['finishFolderCreation']
 >
+export type RemoveWorktreeArgs = [
+  worktreeSelector: string,
+  options?: { waitForBackgroundRemoval?: boolean }
+]
 export type AcquireFileWatcherRemoval = RuntimeProjectGroupDependencies['acquireFileWatcherRemoval']
